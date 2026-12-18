@@ -41,21 +41,22 @@ Every card carries its own proof:
 - the due-date computation
 - any repair that was needed, with its re-check
 
-A doctor (or an auditor) can see exactly why Frontpage believes what it believes ([Agent orchestration](#agent-orchestration-the-general-manager-and-its-team)).
+A doctor (or an auditor) can see exactly why Frontpage believes what it believes ([Agent fleet](#agent-fleet-the-general-manager-and-its-team)).
 
-### An agent team you can watch
+### A four-layer agent fleet
 
-![How Frontpage works: the General Manager, five managers and twenty-one workers, with shared memory and who decides](docs/readme/agent-team.jpg)
+![The Frontpage fleet: one General Manager, 4 directors, 4 leads and 19 specialists, with shared memory and the people who decide](docs/readme/agent-fleet.jpg)
 
-The **How it works** page shows the whole team live:
+Frontpage runs as a four-layer orchestrator-worker fleet:
 
 - one **General Manager**
-- five **managers**: Intake, Reconciliation, Action, Tracking and Learning
-- **21 workers**, of which 8 are Claude agents and 13 are code checkers
+- four **directors**, each owning an outcome: **Intake**, **Care Coordination**, **Operations** and **Intelligence**
+- four **leads** that plan the work: **Detection**, **Reconciliation**, **Execution** and **Knowledge**
+- **19 specialists**, each doing one job: Claude agents that read and write, code that checks and acts, and the trained urgency classifier
 - the three **shared memory** libraries
 - the **four people who decide**: clinician, navigator, scheduler and compliance lead
 
-Each worker shows whether it is a Claude agent or code and what starts it. Dots mark which parts ran in the latest run.
+The **How it works** page shows the fleet live, including which layer started each job and which parts ran in the latest run ([Agent fleet](#agent-fleet-the-general-manager-and-its-team)).
 
 ### One report, end to end
 
@@ -79,11 +80,11 @@ Each step shows what it read and what it decided, such as "Loaded 3 lessons from
 
 ![What it learned: lessons written from doctors' corrections, each with where it came from and how often it was used](docs/readme/what-it-learned.jpg)
 
-When a doctor edits a card and says why ("She smokes. Bring the scan forward to 3-6 months."), the Learning manager turns that into a lesson, checks it in code and stores it. Every later run loads the lessons that apply, and each card names the lessons it used. The **What it learned** page lists every lesson with the correction it came from, how many reports it has changed, and a switch to turn it off ([Self-updating knowledge base](#self-updating-knowledge-base)).
+When a doctor edits a card and says why ("She smokes. Bring the scan forward to 3-6 months."), the Intelligence director turns that into a lesson, checks it in code and stores it. Every later run loads the lessons that apply, and each card names the lessons it used. The **What it learned** page lists every lesson with the correction it came from, how many reports it has changed, and a switch to turn it off ([Self-updating knowledge base](#self-updating-knowledge-base)).
 
 ### Authorized booking, tracking and escalation
 
-After approval, the Action manager books the follow-up appointment, reads the booking back to prove it exists, retries past a slot that was just taken, and never books twice. The Tracking manager runs every 5 minutes and every morning, re-checking every open case against new orders, results and bookings. It sends anything due, overdue or stalled back to the right person, and closes a case only when the result is actually in.
+After approval, the Operations director books the follow-up appointment, reads the booking back to prove it exists, retries past a slot that was just taken, and never books twice. Its tracking sweeper runs every 5 minutes and every morning, re-checking every open case against new orders, results and bookings. It sends anything due, overdue or stalled back to the right person, and closes a case only when the result is actually in.
 
 ## Tech stack
 
@@ -119,12 +120,11 @@ flowchart TB
     M["Always on<br/>monitor every 5 min"]
   end
   GM["General Manager<br/>code router"]
-  subgraph Managers
-    IN["Intake (W1)<br/>Finder · Auditor · Arbitrator<br/>Quote checker · Timing reader"]
-    RE["Reconciliation (W2)<br/>Record matcher · State keeper<br/>Owner finder · Investigator<br/>Review package writer"]
-    AC["Action (W3)<br/>Permission checker<br/>Dispatcher · Receipt checker"]
-    TR["Tracking (W4)<br/>Event checker<br/>Due-case sweeper"]
-    LE["Learning (W5)<br/>Context updater · Retriever<br/>Lesson writer · Legal researcher<br/>Memory checker · Improvement scorer"]
+  subgraph Directors["Directors and leads"]
+    IN["Intake director<br/>Detection lead<br/>Report parser · Finder · Auditor<br/>Arbitrator · Quote verifier"]
+    RE["Care Coordination director<br/>Reconciliation lead<br/>Record matcher · Urgency classifier<br/>Owner finder · Investigator<br/>Review package writer"]
+    AC["Operations director<br/>Execution lead<br/>Permission checker · Scheduler<br/>Receipt checker · Tracking sweeper<br/>Escalation writer"]
+    LE["Intelligence director<br/>Knowledge lead<br/>Context updater · Lesson writer<br/>Legal researcher · Improvement scorer"]
   end
   UM["Urgency model"]
   MEM[("Shared memory<br/>patient history · past corrections<br/>legal and policy library")]
@@ -133,20 +133,35 @@ flowchart TB
 
   U --> GM
   S --> GM
-  M --> TR
-  GM --> IN --> UM --> RE --> DOC
+  M --> AC
+  GM --> IN --> RE
+  UM --> RE --> DOC
   DOC -- "approve" --> AC
-  AC --> TR
-  TR -- "stalled / due" --> RE
+  AC -- "stalled / due" --> RE
   DOC -- "correction" --> LE
   LE --> MEM
   KB --> LE
   MEM --> GM
 ```
 
-A new report row starts **On Upload**, which runs the General Manager for that one document. A daily schedule re-runs every open case at the times reports are signed and clinics open, and an always-on monitor watches for stuck or overdue cases. The General Manager hands each job to a manager and collects their reports into one run report (`fp_runs`). Intake finds and proves follow-ups. The urgency model ranks them. Reconciliation compares each case with the patient's real orders, bookings and results to work out where it stands and who owns it. The doctor decides. Action carries out what was authorized. Tracking keeps watch until the case closes, and Learning feeds every correction back into shared memory for the next run.
+A new report row starts **On Upload**, which runs the General Manager for that one document. A daily schedule re-runs every open case at the times reports are signed and clinics open, and an always-on monitor watches for stuck or overdue cases. The General Manager hands each job to a director and collects their reports into one run report (`fp_runs`). Each director owns an outcome, its lead plans the work for each case, and the lead's specialists each do one job:
 
-### Agent orchestration: the General Manager and its team
+- **Intake** finds and proves follow-ups.
+- **Care Coordination** ranks them with the urgency classifier and compares each case with the patient's real orders, bookings and results to work out where it stands and who owns it.
+- The doctor decides.
+- **Operations** carries out what was authorized and keeps watch until the case closes.
+- **Intelligence** feeds every correction back into shared memory for the next run.
+
+### Agent fleet: the General Manager and its team
+
+The fleet has four layers, and each has one kind of responsibility:
+
+| Layer | Count | Responsibility |
+|---|---|---|
+| General Manager | 1 | Routes every report and case, aggregates the run, owns each case until it closes |
+| Directors | 4 | Own an outcome (Intake, Care Coordination, Operations, Intelligence) and report to the General Manager |
+| Leads | 4 | Plan the work for each case (Detection, Reconciliation, Execution, Knowledge) and assign specialists |
+| Specialists | 19 | Do one job each: Claude agents read and write, code checks and acts, a trained model ranks urgency |
 
 The General Manager (`sim/general-manager/workflow.ts`) is deliberately not an AI. It is a code router that splits a case into **one parallel branch per report** (`split-case.js`), runs each report through the same nine-step pipeline, and aggregates the results (`collect-results.js`, `aggregate-run.js`). A report whose agents fail goes to **Doc failed** (`doc-failed.js`) instead of stopping the run.
 
@@ -178,7 +193,7 @@ The rules of the team are enforced by structure, not by prompts:
 
 - Claude agents are read-only.
 - Every clinically consequential action passes through a human approval in the dashboard.
-- The Action manager has no AI at all.
+- Booking and tracking in Operations use no AI at all.
 - Agents never infer a follow-up from nodule size, age or risk factors. They extract only what the radiologist wrote.
 
 ### RAG infrastructure
@@ -198,7 +213,7 @@ Frontpage separates **what an agent may read** from **what people may read**, an
 
 ### Self-updating knowledge base
 
-Frontpage's memory is not a static rulebook. It rewrites itself from what doctors do, and every change is checked before it can affect a patient. The Learning manager keeps three libraries:
+Frontpage's memory is not a static rulebook. It rewrites itself from what doctors do, and every change is checked before it can affect a patient. The Intelligence director and its Knowledge lead keep three libraries:
 
 - **Patient history:** one stream per patient, each entry with its source, kept separate from every other patient.
 - **Past corrections:** what the fleet proposed, what the reviewer changed, and why.
@@ -218,7 +233,7 @@ flowchart LR
   R --> RT
 ```
 
-- **Learning from corrections:** the Learning manager (`sim/learning-manager/workflow.ts`) turns a doctor's words into a typed operational lesson, for example "a test still pending at discharge goes to the patient's PCP to review within 2 weeks". The Memory checker validates it in code, and only then does it enter `fp_rules`. Lessons that would change a clinical interval are refused. Each lesson records the report it came from, and the dashboard shows how often it has been used.
+- **Learning from corrections:** the Lesson writer (`sim/learning-manager/workflow.ts`) turns a doctor's words into a typed operational lesson, for example "a test still pending at discharge goes to the patient's PCP to review within 2 weeks". The Memory checker validates it in code, and only then does it enter `fp_rules`. Lessons that would change a clinical interval are refused. Each lesson records the report it came from, and the dashboard shows how often it has been used.
 - **The context updater** appends to each patient's history after every run and decision, so the next run on that patient starts from everything that happened before.
 - **Real-time guideline updates:** the policy and reference libraries re-sync from their sources on a schedule. When a guideline or regulation changes, the Legal researcher flags open cases whose planned step is affected, and the change reaches the next run without redeploying a workflow.
 - **Measured, not assumed:** the Improvement Scorer (`sim/improvement-scorer/workflow.ts`) runs daily and scores every run in `fp_scores`:
@@ -240,8 +255,8 @@ Not every follow-up is equal: a suspicious renal mass and a stable thyroid nodul
 
 ### Authorized execution and tracking
 
-- **Action manager** (`sim/action-manager/workflow.ts`, no AI): it refuses any card that isn't approved, books into the sandbox scheduling tables (`fp_slots`, `fp_appointments`), retries past a slot taken between read and write, reads the booking back as a receipt, and is **idempotent**, so it never books the same follow-up twice. **On Approval** (`sim/on-approval/workflow.ts`) starts it the moment a card's status changes to approved or edited.
-- **Tracking monitor** (`sim/tracking-monitor/workflow.ts`, no AI): it runs every 5 minutes and daily at 07:00 UTC. It finds cards due soon, overdue, waiting too long or needing review, plus reports never processed, and writes one row to `fp_monitor` per sweep, waking a manager only when something changed.
+- **Scheduler and receipt checker** (`sim/action-manager/workflow.ts`, no AI): it refuses any card that isn't approved, books into the sandbox scheduling tables (`fp_slots`, `fp_appointments`), retries past a slot taken between read and write, reads the booking back as a receipt, and is **idempotent**, so it never books the same follow-up twice. **On Approval** (`sim/on-approval/workflow.ts`) starts it the moment a card's status changes to approved or edited.
+- **Tracking sweeper** (`sim/tracking-monitor/workflow.ts`, no AI): it runs every 5 minutes and daily at 07:00 UTC. It finds cards due soon, overdue, waiting too long or needing review, plus reports never processed, and writes one row to `fp_monitor` per sweep, waking a manager only when something changed.
 - **Case lifecycle:** every recommendation is its own case with a state machine (detected, verified, awaiting review, approved, awaiting booking, booked, completed, or escalated). A case closes only when a final result exists or a clinician signs off. Each transition is recorded with its actor and source.
 
 ### How it was built
@@ -309,18 +324,6 @@ sim workflows source apply --dir sim/general-manager --yes --deploy
 ```
 
 The backend guide ([`docs/backend.md`](docs/backend.md)) covers table seeding and running a case end to end, and the knowledge-base guide ([`docs/knowledge-bases.md`](docs/knowledge-bases.md)) covers building and querying the retrieval bases.
-
-## Key metrics
-
-| Metric | Value |
-|---|---|
-| Result | 3rd place of 25+ teams |
-| Agent team | 1 General Manager, 5 managers, 21 workers (8 Claude agents, 13 code checkers) |
-| Workflows deployed in Sim | 8 |
-| Latest demo run | 24 reports read, 21 follow-ups found, 3 lessons in memory |
-| Retrieval | 5 knowledge bases, 3,955 real de-identified reports, 174 Sim docs pages, 34+ research sources |
-| Tests | 72 across the deterministic core, Function blocks and workflows |
-| Messages or orders sent before a doctor approves | 0 |
 
 The numbers behind the problem, with sources, are in [`docs/stats.md`](docs/stats.md) and [`docs/research-references.md`](docs/research-references.md). The full engineering spec is [`docs/FRONTPAGE_BUILD_PLAN.md`](docs/FRONTPAGE_BUILD_PLAN.md).
 
