@@ -6,11 +6,13 @@ An autonomous team of AI agents that makes sure every follow-up a radiologist re
 
 ## The problem
 
-One in four imaging tests finds something nobody was looking for, but only about 65% of those findings ever get followed up, and for emergency-room imaging the rate can fall to 17%. The recommendation ("urology referral within 2 weeks") is usually buried in the findings section of a report that the ordering doctor reads only for its summary, and once it is missed, nobody owns it: 86% of radiology departments have a policy for closing the loop, yet only 26% say the loop actually closes. Primary care doctors already get 77 inbox notifications a day, and adding more alerts has been shown to make follow-up failures worse, not better.
+When a patient gets a scan, a specialist writes a long report. Somewhere in it there is often a line like "this needs another scan in 3 months". The doctor who ordered the scan is busy, reads only the short summary at the end, and the line gets missed. Nobody is clearly responsible for it, and nothing tracks it.
+
+This happens constantly. About 1 in 4 scans finds something unexpected, and roughly a third of those findings are never followed up. Diagnostic errors like this harm about 795,000 Americans every year, through late or missed diagnoses, and diagnosis-related malpractice lawsuits have cost $38.8 billion in payouts. The problem isn't a lack of medical knowledge. It's a lack of clarity: too many reports, too many notifications and too many open items for any one person to track.
 
 ## The solution
 
-Frontpage reads every report in full, so the doctor doesn't have to. A team of Claude agents finds each follow-up recommendation, code proves it word for word against the report, and an urgency model decides what reaches the doctor first. Then one card per report lands in the doctor's inbox with the order and the patient message already prepared. Once the doctor approves, Frontpage books the appointment, tracks it until it is completed, escalates anything that stalls, and learns from every correction the doctor makes. Every finding gets an owner, and nothing reaches a patient without a doctor's approval.
+We built Frontpage, a multi-agent system that makes sure no recommendation in a report gets lost again. AI agents read every report in full, pull out each "do this next" line, and check it against the original text so nothing is made up. Each one becomes a clear to-do card for the doctor: what was found, what to do, by when, and why. Once the doctor approves, the system books the follow-up, tracks it until it's done, and raises an alarm if it stalls. Every item has an owner and a status, so nothing falls through the cracks.
 
 ## Demo and features
 
